@@ -1,91 +1,142 @@
 <!doctype html>
-<html lang="en"><head><meta charset="UTF-8"><title>M3U Player</title>
+<html lang="en"><head><meta charset="utf-8"><title>M3U Player</title>
 <style>
-html,body{margin:0;width:1280px;height:720px;overflow:hidden;background:#14181d;color:#e9eef2;font:26px Arial,Helvetica,sans-serif}
-body.playing{background:transparent}
-#ui{position:absolute;left:0;top:0;width:1280px;height:720px}
-#hd{height:70px;line-height:70px;padding:0 40px;font-size:30px;font-weight:bold;border-bottom:2px solid #2a323b}
-#hd span{float:right;font-size:20px;font-weight:normal;color:#8b98a5}
-.col{position:absolute;top:90px;height:560px;overflow:hidden}
-#gc{left:40px;width:320px}#cc{left:380px;width:860px}
-.it{height:44px;line-height:44px;padding:0 16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:6px solid transparent}
-.sel{background:#22303a}
-.on.sel{background:#1B6B5A;border-left-color:#7fe0c6;color:#fff}
-#ft{position:absolute;left:40px;bottom:14px;font-size:19px;color:#8b98a5}
-#st{position:absolute;left:40px;top:90px;width:1200px}
-#st input{width:1100px;font-size:28px;padding:10px;margin:18px 0;background:#fff;color:#000;border:0}
-#msg{color:#ffb86b;min-height:34px}
-#bar{display:none;position:absolute;left:60px;bottom:50px;padding:14px 26px;background:rgba(10,14,18,.85);border-left:8px solid #1B6B5A;font-size:30px}
-</style></head><body>
-<div id="ui">
- <div id="hd">M3U Player <span id="cnt"></span></div>
- <div id="br"><div class="col" id="gc"></div><div class="col" id="cc"></div>
-  <div id="ft">OK play &nbsp; Left/Right switch list &nbsp; RED change playlist</div></div>
- <div id="st"><p>Enter your M3U playlist address (use the KB button for the keyboard), then press OK.</p>
-  <input id="url" type="text" value=""><div id="msg"></div></div>
+:root{--bg:#14202b;--panel:#1d2d3b;--row:#26394a;--text:#eef3f6;--mute:#8aa0b0;--acc:#f2b84b;--accfg:#14202b}
+*{box-sizing:border-box}
+html,body{width:1280px;height:720px;margin:0;overflow:hidden;background:transparent}
+html.pc,html.pc body{background:#000}
+body{color:var(--text);font:20px "Segoe UI",Helvetica,Arial,sans-serif}
+#app{position:absolute;left:0;top:0;width:1280px;height:720px;display:flex;flex-direction:column}
+#hd{height:56px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 28px;background:var(--bg);border-bottom:1px solid var(--row)}
+#hd b{font-size:26px}#hd span{color:var(--mute);font-size:18px}
+#mn{flex:1;display:flex;min-height:0}
+.col{padding:12px;overflow:hidden}
+#cats{width:250px;background:var(--panel)}#chs{flex:1;min-width:0;background:var(--bg)}
+#side{width:330px;padding:16px;overflow:hidden;display:flex;flex-direction:column;gap:12px}
+#screen{flex:none;width:298px;height:168px;box-shadow:0 0 0 2000px var(--panel);display:flex;align-items:center;justify-content:center;text-align:center;color:#cfd8de;font-size:14px;word-break:break-all}
+#now{font-size:24px;font-weight:600}#grp{color:var(--mute);font-size:17px}
+#hint{margin-top:auto;color:var(--mute);font-size:16px;line-height:1.5}
+.item{height:46px;display:flex;justify-content:space-between;align-items:center;padding:0 14px;margin-bottom:0;border-radius:6px;border:2px solid transparent}
+.item small{color:var(--mute);font-size:15px}
+.item.sel{background:var(--row)}
+.num{width:56px;flex:none;color:var(--mute);font-size:17px}
+.nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item.pl .nm{color:var(--acc)}
+.col.on .item.sel{background:var(--acc);border-color:var(--acc)}
+.col.on .item.sel .nm,.col.on .item.sel .num,.col.on .item.sel small{color:var(--accfg)}
+#ft{height:44px;flex:none;display:flex;align-items:center;gap:28px;padding:0 28px;background:var(--bg);border-top:1px solid var(--row);color:var(--mute);font-size:16px}
+#st{display:none;position:absolute;left:0;top:0;width:1280px;height:720px;background:var(--bg);padding:120px 140px}
+#st h1{margin:0 0 14px;font-size:34px}#st p{color:var(--mute);margin:0 0 10px}
+#st input{width:1000px;font-size:26px;padding:12px;border:0;border-radius:6px;background:#fff;color:#000}
+#msg{margin-top:16px;min-height:30px;color:var(--acc)}
+#bar{display:none;position:absolute;left:60px;bottom:50px;padding:14px 28px;background:rgba(10,16,22,.88);border-left:8px solid var(--acc);font-size:34px}
+#bar small{display:block;font-size:20px;color:var(--mute)}
+body.setup #app,body.full #app{display:none}
+body.setup #st{display:block}
+body.full #bar.show{display:block}
+</style></head><body class="setup">
+<div id="app">
+ <div id="hd"><b>M3U Player</b><span><span id="cnt"></span> &nbsp; <span id="clock"></span></span></div>
+ <div id="mn">
+  <div id="cats" class="col"></div><div id="chs" class="col on"></div>
+  <div id="side"><div id="screen">Preview</div><div id="now">Nothing playing</div><div id="grp"></div>
+   <div id="hint">Type a number to jump to a channel</div></div>
+ </div>
+ <div id="ft"><span>Left/Right: lists</span><span>OK: play, OK again: fullscreen</span><span>Back: stop</span><span>Red: change playlist</span></div>
 </div>
+<div id="st"><h1>Add your playlist</h1>
+ <p>Enter the address of your M3U playlist (use the KB button for the keyboard), then press OK.</p>
+ <input id="url" type="text"><div id="msg"></div><p>Press EXIT to go back if you already have a playlist loaded.</p></div>
 <div id="bar"></div>
-<video id="vid" style="display:none"></video>
 <script>
 (function(){
-var stb=window.gSTB||null,KEY='m3u_url',groups=[],all=[],list=[],gi=0,ci=0,col=0,mode='setup',cur=0,barT=null,ROWS=12;
+var stb=window.gSTB||null,KEY='m3u_url',LAST='m3u_last',ROWS=12;
+var all=[],groups=[],gi=0,hi=0,col=1,mode='setup',cur=null,list=[],barT=null,numT=null,numBuf='';
 function $(i){return document.getElementById(i);}
-function param(n){var m=location.search.match(new RegExp('[?&]'+n+'=([^&]*)'));return m?decodeURIComponent(m[1]):null;}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){}return null;}
-function say(t){$('msg').innerHTML='';$('msg').appendChild(document.createTextNode(t||''));}
+function param(n){var m=location.search.match(new RegExp('[?&]'+n+'=([^&]*)'));return m?decodeURIComponent(m[1]):null;}
+function say(t){$('msg').textContent=t||'';}
+function setMode(m){mode=m;document.body.className=m;}
 function parse(t){
- var L=t.split(/\r?\n/),out=[],name=null,grp='',i,s,m;
+ var L=t.split(/\r?\n/),out=[],n=null,g='',i,s,m;
  for(i=0;i<L.length;i++){s=L[i].replace(/^\s+|\s+$/g,'');
-  if(s.indexOf('#EXTINF')===0){m=s.match(/group-title="([^"]*)"/);grp=m?m[1]:'';name=s.substr(s.lastIndexOf(',')+1)||'Channel';}
-  else if(s&&s.charAt(0)!=='#'&&name!==null){out.push({n:name,g:grp||'Other',u:s});name=null;}}
+  if(s.indexOf('#EXTINF')===0){m=s.match(/group-title="([^"]*)"/);g=m?m[1]:'';n=s.substr(s.lastIndexOf(',')+1)||'Channel';}
+  else if(s&&s.charAt(0)!=='#'&&n!==null){out.push({n:n,g:g||'Other',u:s});n=null;}}
  return out;}
 function build(){
- var seen={},i;groups=['All channels'];
- for(i=0;i<all.length;i++){if(!seen[all[i].g]){seen[all[i].g]=1;groups.push(all[i].g);}}
- gi=0;ci=0;col=1;pick();}
-function pick(){list=[];for(var i=0;i<all.length;i++){if(gi===0||all[i].g===groups[gi])list.push(all[i]);}
- if(ci>=list.length)ci=0;draw();}
-function rows(el,items,sel,active){
- var st=Math.max(0,Math.min(sel-5,items.length-ROWS)),h='',i;
- for(i=st;i<Math.min(items.length,st+ROWS);i++)h+='<div class="it'+(i===sel?' sel':'')+(active?' on':'')+'">'+esc(items[i])+'</div>';
- el.innerHTML=h;}
-function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
-function draw(){var n=[],i;for(i=0;i<list.length;i++)n.push(list[i].n);
- rows($('gc'),groups,gi,col===0);rows($('cc'),n,ci,col===1);$('cnt').innerHTML=all.length+' channels';}
-function show(m){mode=m;$('st').style.display=m==='setup'?'block':'none';$('br').style.display=m==='browse'?'block':'none';
- $('hd').style.display=m==='play'?'none':'block';$('ui').style.display=m==='play'?'none':'block';
- document.body.className=m==='play'?'playing':'';
- if(m==='setup'){$('url').value=store(KEY)||'';$('url').focus();}}
+ var map={},i,c,last=store(LAST);groups=[{n:'All channels',ch:all}];
+ for(i=0;i<all.length;i++){c=all[i];if(!map[c.g]){map[c.g]={n:c.g,ch:[]};groups.push(map[c.g]);}map[c.g].ch.push(c);}
+ gi=0;hi=0;list=all;col=1;
+ if(last)for(i=0;i<all.length;i++){if(all[i].u===last){hi=i;break;}}}
+function pickGroup(){list=groups[gi].ch;hi=0;}
+function win(n,sel){var s=Math.max(0,Math.min(sel-5,n-ROWS));return[s,Math.min(n,s+ROWS)];}
+function draw(){
+ var w=win(groups.length,gi),h='',i,c;
+ for(i=w[0];i<w[1];i++)h+='<div class="item'+(i===gi?' sel':'')+'"><span class="nm">'+esc(groups[i].n)+'</span><small>'+groups[i].ch.length+'</small></div>';
+ $('cats').innerHTML=h;
+ w=win(list.length,hi);h='';
+ for(i=w[0];i<w[1];i++){c=list[i];h+='<div class="item'+(i===hi?' sel':'')+(c===cur?' pl':'')+'"><span class="num">'+(i+1)+'</span><span class="nm">'+esc(c.n)+'</span></div>';}
+ $('chs').innerHTML=h;
+ $('cats').className='col'+(col===0?' on':'');$('chs').className='col'+(col===1?' on':'');
+ $('cnt').textContent=all.length+' channels';}
+function rect(){
+ if(!stb)return;
+ try{if(mode==='full')stb.SetViewport(1280,720,0,0);
+  else{var r=$('screen').getBoundingClientRect();stb.SetViewport(Math.round(r.width),Math.round(r.height),Math.round(r.left),Math.round(r.top));}}catch(e){}}
+function start(c){
+ cur=c;store(LAST,c.u);$('now').textContent=c.n;$('grp').textContent=c.g;
+ if(stb){try{rect();stb.Play(c.u);}catch(e){}$('screen').textContent='';}
+ else $('screen').textContent='Would play: '+c.u;}
+function stop(){
+ cur=null;if(stb){try{stb.Stop();}catch(e){}}
+ $('now').textContent='Nothing playing';$('grp').textContent='';$('screen').textContent=stb?'':'Preview';}
+function bar(){
+ var b=$('bar');b.innerHTML=(hi+1)+' &nbsp; '+esc(cur.n)+'<small>'+esc(cur.g)+'</small>';b.className='show';
+ clearTimeout(barT);barT=setTimeout(function(){b.className='';},3500);}
+function zap(d){var n=list.length;if(!n)return;hi=(hi+d+n)%n;start(list[hi]);bar();}
+function goFull(){setMode('full');rect();bar();}
+function leave(){setMode('browse');rect();draw();}
+function numKey(d){
+ numBuf+=d;$('cnt').textContent='Go to '+numBuf;clearTimeout(numT);
+ numT=setTimeout(function(){var n=parseInt(numBuf,10);numBuf='';
+  if(n>=1&&n<=list.length){hi=n-1;if(mode==='full'){start(list[hi]);bar();}else{col=1;}}
+  draw();},1000);}
+function openSetup(){stop();setMode('setup');$('url').value=store(KEY)||'';say('');$('url').focus();}
 function load(u){
- say('Loading playlist...');
- var x=new XMLHttpRequest();
+ say('Loading playlist...');var x=new XMLHttpRequest();
  x.onreadystatechange=function(){if(x.readyState!==4)return;
-  if(x.status===200||x.status===0&&x.responseText){all=parse(x.responseText);
-   if(all.length){store(KEY,u);build();show('browse');}else say('No channels found. Check that the address is an M3U playlist.');}
+  if(x.status===200||(x.status===0&&x.responseText)){var r=parse(x.responseText);
+   if(r.length){all=r;store(KEY,u);build();setMode('browse');draw();}
+   else say('No channels found. Check that the address is an M3U playlist.');}
   else say('Could not load the playlist (error '+x.status+'). Check the address and your network.');};
- try{x.open('GET',u,true);x.send(null);}catch(e){say('The address is not valid.');}}
-function play(i){
- cur=(i+list.length)%list.length;var c=list[cur];show('play');
- if(stb){try{stb.InitPlayer();stb.SetViewport(1280,720,0,0);stb.Play(c.u);}catch(e){}}
- else{var v=$('vid');v.style.cssText='position:absolute;left:0;top:0;width:1280px;height:720px;display:block';v.src=c.u;v.play();}
- var b=$('bar');b.innerHTML=(cur+1)+'. '+esc(c.n);b.style.display='block';
- clearTimeout(barT);barT=setTimeout(function(){b.style.display='none';},3500);}
-function stop(){if(stb){try{stb.Stop();}catch(e){}}else{$('vid').pause();$('vid').style.display='none';}$('bar').style.display='none';}
+ try{x.open('GET',u,true);x.send(null);}catch(e){say('That address is not valid.');}}
 document.addEventListener('keydown',function(e){
- var k=e.keyCode,eat=true;
- if(mode==='setup'){if(k===13){var u=$('url').value.replace(/^\s+|\s+$/g,'');if(u)load(u);}return;}
- if(mode==='play'){
-  if(k===38||k===33)play(cur-1);else if(k===40||k===34)play(cur+1);
-  else if(k===13||k===8||k===27){stop();show('browse');ci=cur;draw();}else eat=false;}
- else{
-  if(k===38){if(col===0){gi=Math.max(0,gi-1);ci=0;pick();}else{ci=Math.max(0,ci-1);draw();}}
-  else if(k===40){if(col===0){gi=Math.min(groups.length-1,gi+1);ci=0;pick();}else{ci=Math.min(list.length-1,ci+1);draw();}}
-  else if(k===37){col=0;draw();}else if(k===39){col=1;draw();}
-  else if(k===33){ci=Math.max(0,ci-ROWS);draw();}else if(k===34){ci=Math.min(list.length-1,ci+ROWS);draw();}
-  else if(k===13){if(col===0){col=1;draw();}else if(list.length)play(ci);}
-  else if(k===112){show('setup');}else eat=false;}
- if(eat){e.preventDefault();}},false);
-var start=param('playlist')||store(KEY);
-show('setup');if(start){$('url').value=start;load(start);}
+ var k=e.keyCode,u;
+ if(mode==='setup'){
+  if(k===13){u=$('url').value.replace(/^\s+|\s+$/g,'');if(u)load(u);}
+  else if(k===27&&all.length){setMode('browse');draw();}
+  return;}
+ if(k>=48&&k<=57){numKey(k-48);e.preventDefault();return;}
+ if(mode==='full'){
+  if(k===38||k===33)zap(1);else if(k===40||k===34)zap(-1);
+  else if(k===13)bar();else if(k===8||k===27)leave();else return;
+  e.preventDefault();return;}
+ if(k===38){if(col===0){gi=Math.max(0,gi-1);pickGroup();}else hi=Math.max(0,hi-1);}
+ else if(k===40){if(col===0){gi=Math.min(groups.length-1,gi+1);pickGroup();}else hi=Math.min(list.length-1,hi+1);}
+ else if(k===37)col=0;else if(k===39)col=1;
+ else if(k===33)hi=Math.max(0,hi-ROWS);else if(k===34)hi=Math.min(list.length-1,hi+ROWS);
+ else if(k===13){if(col===0)col=1;else if(list.length){if(list[hi]===cur)goFull();else start(list[hi]);}}
+ else if(k===8||k===27){stop();col=0;}
+ else if(k===112){openSetup();e.preventDefault();return;}
+ else return;
+ e.preventDefault();draw();},false);
+function tick(){var d=new Date(),p=function(n){return(n<10?'0':'')+n;};$('clock').textContent=p(d.getHours())+':'+p(d.getMinutes());}
+tick();setInterval(tick,30000);
+if(!stb)document.documentElement.className='pc';
+else{try{stb.InitPlayer();}catch(e){}}
+var s=param('playlist')||store(KEY);
+$('url').value=s||'';
+if(s)load(s);else $('url').focus();
 })();
 </script></body></html>
