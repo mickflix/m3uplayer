@@ -1,0 +1,21 @@
+{
+	"name": "M3U-Player",
+	"date": "2026.12.18",
+	"version": "1.0.0",
+	"description": "M3U Player - play your own IPTV playlist",
+	"author": { "name": "mickflix" },
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/mickflix/m3uplayer.git"
+	},
+	"options": [],
+	"config": {
+		"type": "app",
+		"category": "apps",
+		"name": "M3U Player",
+		"legacy": true,
+		"description": "M3U Player - play your own IPTV playlist",
+		"backgroundColor": "#1B6B5A",
+		"icons": "icons"
+	}
+}
